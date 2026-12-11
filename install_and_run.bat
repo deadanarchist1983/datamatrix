@@ -1,10 +1,10 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-title PROJECTZ GS1 DataMatrix 4.0.7.7 - Setup and Run
+title PROJECTZ GS1 DataMatrix 6.0.2 - Setup and Run
 
 echo ============================================================
-echo PROJECTZ GS1 DataMatrix 4.0.7.7
+echo PROJECTZ GS1 DataMatrix 6.0.2
 echo ============================================================
 echo.
 
@@ -44,16 +44,21 @@ if errorlevel 1 goto ERROR
 "venv\Scripts\python.exe" -m pip install -r requirements.txt
 if errorlevel 1 goto ERROR
 
-where gswin64c.exe >nul 2>nul
-if errorlevel 1 (
-    where gswin32c.exe >nul 2>nul
+if not defined PROJECTZ_ZINT_LIBRARY set "PROJECTZ_ZINT_LIBRARY=%CD%\native\projectz_zint.dll"
+if not exist "%PROJECTZ_ZINT_LIBRARY%" (
+    echo [ERROR] Native Zint library not found. See CONTRIBUTING.md.
+    goto ERROR
 )
-if errorlevel 1 (
-    echo.
-    echo [WARNING] Ghostscript was not found in PATH.
-    echo Install Ghostscript 64-bit, then restart this BAT.
-    echo Official package: https://www.ghostscript.com/releases/gsdnld.html
-    echo.
+
+if not defined PROJECTZ_ZXING_LIBRARY set "PROJECTZ_ZXING_LIBRARY=%CD%\native\projectz_zxing.dll"
+if not exist "%PROJECTZ_ZXING_LIBRARY%" (
+    echo [ERROR] Native ZXing library not found. See CONTRIBUTING.md.
+    goto ERROR
+)
+if not defined PROJECTZ_RUST_LIBRARY (
+    cargo build --release --locked --manifest-path rust/Cargo.toml --lib --features native-export
+    if errorlevel 1 goto ERROR
+    set "PROJECTZ_RUST_LIBRARY=%CD%\rust\target\release\projectz_gs1.dll"
 )
 
 echo [3/3] Starting application...

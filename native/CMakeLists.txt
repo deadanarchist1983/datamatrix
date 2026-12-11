@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.16)
+project(projectz_zint LANGUAGES C)
+
+if(NOT EXISTS "${ZINT_SOURCE}/backend/zint.h")
+    message(FATAL_ERROR "Set ZINT_SOURCE to the pinned Zint source tree.")
+endif()
+
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+set(ZINT_SHARED OFF CACHE BOOL "" FORCE)
+set(ZINT_STATIC ON CACHE BOOL "" FORCE)
+set(ZINT_FRONTEND OFF CACHE BOOL "" FORCE)
+set(ZINT_USE_QT OFF CACHE BOOL "" FORCE)
+set(ZINT_USE_PNG OFF CACHE BOOL "" FORCE)
+set(ZINT_USE_GS1SE OFF CACHE BOOL "" FORCE)
+set(ZINT_UNINSTALL OFF CACHE BOOL "" FORCE)
+
+add_subdirectory("${ZINT_SOURCE}" zint-upstream EXCLUDE_FROM_ALL)
+add_library(projectz_zint SHARED zint_bridge.c)
+target_compile_features(projectz_zint PRIVATE c_std_99)
+target_include_directories(projectz_zint PRIVATE "${ZINT_SOURCE}/backend")
+target_link_libraries(projectz_zint PRIVATE zint-static)

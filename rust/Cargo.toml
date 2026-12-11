@@ -1,0 +1,30 @@
+[package]
+name = "projectz-gs1"
+version = "6.0.2"
+edition = "2021"
+rust-version = "1.85"
+
+[features]
+native-zint = ["dep:libloading"]
+native-export = ["native-zint", "dep:png", "dep:fontdue", "dep:flate2", "dep:tempfile", "dep:same-file", "dep:windows-sys"]
+
+[dependencies]
+base64 = "0.22"
+regex = "1.11"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libloading = { version = "0.8", optional = true }
+png = { version = "0.17", optional = true }
+fontdue = { version = "=0.9.3", optional = true }
+flate2 = { version = "1", optional = true }
+tempfile = { version = "3", optional = true }
+same-file = { version = "1", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"], optional = true }
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[profile.release]
+strip = true

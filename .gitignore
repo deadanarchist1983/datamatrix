@@ -31,3 +31,13 @@ PROJECTZ GS1 DataMatrix 4.0.7.4.spec
 
 # Legacy Tcl/Tk bundle; current PyInstaller build does not reference it
 tcl_runtime/
+
+# Locally built native Zint bridge
+/native/projectz_zint.dll
+/native/libprojectz_zint.so
+
+# Locally built desktop bridges
+/native/projectz_zxing.dll
+/native/libprojectz_zxing.so
+/native/projectz_gs1.dll
+/native/libprojectz_gs1.so

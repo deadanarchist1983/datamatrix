@@ -11,16 +11,6 @@ Set-Location $repoRoot
 
 Все пути внутри команд строятся от `$repoRoot` через `Join-Path`.
 
-На текущем рабочем компьютере можно быстро перейти к проекту через переменную профиля Windows:
-
-```powershell
-$projectHint = Join-Path $env:USERPROFILE 'Seafile\PROJECTZ\TNVED\PROJECTZ GS1 DataMatrix'
-Set-Location $projectHint
-$repoRoot = (git rev-parse --show-toplevel).Trim()
-```
-
-`$projectHint` — только локальная подсказка. Источником истины остаётся путь, который вернул Git.
-
 Проверка подключения к GitHub:
 
 ```powershell
@@ -45,29 +35,65 @@ git log -3 --oneline --decorate
 
 Незакоммиченные изменения считаются пользовательскими. Не использовать `git reset --hard`, `git clean` и массовое восстановление файлов.
 
-## Сборка
+## Сборка интерфейса 6.x на Python и Qt
 
-Основная сборка выполняется через `build_one_exe.bat`. Скрипт использует собственный каталог расположения через `%~dp0`, поэтому не зависит от имени и места расположения репозитория.
+Сборка интерфейса 6.x выполняется через `build_one_exe.bat`. Скрипт использует собственный каталог расположения через `%~dp0`, поэтому не зависит от имени и места расположения репозитория.
 
 Для ручной сборки из PowerShell:
 
 ```powershell
 $repoRoot = (git rev-parse --show-toplevel).Trim()
 $python = Join-Path $repoRoot '.build311fresh\Scripts\python.exe'
-$spec = Join-Path $repoRoot 'PROJECTZ GS1 DataMatrix 4.0.7.7.spec'
+$spec = Join-Path $repoRoot 'PROJECTZ GS1 DataMatrix 6.0.2.spec'
 
+cargo build --release --locked --manifest-path rust/Cargo.toml --lib --features native-export
 & $python -m PyInstaller --noconfirm --clean $spec
 ```
 
 Текущая сборочная среда — `.build311fresh`. Каталоги `build/`, `dist/`, `tmp/` и виртуальные окружения не публикуются в Git.
 
-В spec-файле нельзя добавлять путь к конкретному профилю пользователя. Путь к Ghostscript должен определяться через `PATH`, переменную окружения `GS_ROOT` или стандартные системные каталоги Windows.
+### Нативный генератор Zint
 
-## Изменение версии
+Используется открытый backend libzint из закреплённого коммита
+`556fa719f87ee45568f7ef5dac0c4a9fb2333131` с поддержкой сырых GS1-данных.
+Исходники доступны на https://github.com/zint/zint/tree/556fa719f87ee45568f7ef5dac0c4a9fb2333131.
+В Windows из корня проекта и с доступным CMake и компилятором x64:
+
+```powershell
+$zintSource = 'C:\path\to\zint-source'
+cmake -S native -B build/zint -A x64 "-DZINT_SOURCE=$zintSource"
+cmake --build build/zint --config Release
+Copy-Item build/zint/Release/projectz_zint.dll native/projectz_zint.dll
+```
+
+Готовый мост можно указать переменной `PROJECTZ_ZINT_LIBRARY`.
+На Linux собери `libprojectz_zint.so` тем же CMake без `-A x64` и
+положи в `native/` или задай полный путь переменной окружения.
+Лицензия backend включается в EXE из `native/ZINT-LICENSE.txt`.
+
+## Интерфейс на Rust 7.x
+
+Выполняй из корня проекта на Debian с Rust 1.92 или новее,
+добавленной целью `x86_64-pc-windows-gnu` и компоновщиком MinGW-w64 x86-64.
+Сначала собери мосты Windows x64 из закреплённых исходников Zint и ZXing-C++ по инструкциям в этом файле. Помести `projectz_zint.dll` и `projectz_zxing.dll` в `native/`. Для кросс-сборки мостов на Debian передай CMake toolchain Windows x64 вместо `-A x64`.
+
+```sh
+cargo build --locked --release --target x86_64-pc-windows-gnu --manifest-path rust/gui/Cargo.toml
+```
+
+На выходе `rust/gui/target/x86_64-pc-windows-gnu/release/projectz-gs1-desktop.exe`.
+На Windows с MSVC и Windows SDK достаточно команды без `--target`.
+EXE включает обе DLL и шрифт. Интерфейс вызывает функции Rust-ядра напрямую. Окно отрисовывается на CPU и выводится через softbuffer.
+Обновляй версию Windows-приложения в `rust/gui/Cargo.toml` и его Cargo.lock.
+Подготовь пустую временную папку и передай абсолютный путь к отчёту в
+`--self-test` готового EXE. Проверь запуск интерфейса, размещение кнопок,
+импорт, предпросмотр, поиск, справку и диалог экспорта под Wine.
+
+## Изменение версии 6.x
 
 При выпуске новой версии синхронно проверить:
 
-- `APP_VERSION` в `app.py`;
+- `APP_VERSION` в `gs1_core.py` и версия в `rust/Cargo.toml`;
 - версии в `version_info.txt`;
 - имя и `name` в новом spec-файле;
 - номер версии в README и build-скриптах.
@@ -80,8 +106,11 @@ $spec = Join-Path $repoRoot 'PROJECTZ GS1 DataMatrix 4.0.7.7.spec'
 $repoRoot = (git rev-parse --show-toplevel).Trim()
 Set-Location $repoRoot
 
-& .\.build311fresh\Scripts\python.exe -m PyInstaller --version
-& .\.build311fresh\Scripts\python.exe -c "import app; code=app.normalize_code(app.DEFAULT_CODE); ok, messages, _=app.validate_code(code, strict_gtin=False); assert ok, messages; symbol=app.generate_symbol(code, scale=2); app.decode_and_verify(symbol, app.build_expected_payload(code)); print('source self-test OK')"
+& .\.build311fresh\Scripts\python.exe -m unittest discover -s tests -v
+$env:PROJECTZ_RUST_LIBRARY = Join-Path $repoRoot 'rust/target/release/projectz_gs1.dll'
+$env:PYTHONPATH = $repoRoot
+& .\.build311fresh\Scripts\python.exe app.py --self-test "$env:TEMP\gs1-self-test.txt"
+& .\.build311fresh\Scripts\python.exe tests/check_desktop.py
 
 git diff --check
 git status --short
@@ -89,24 +118,13 @@ git status --short
 
 GUI-сценарий после изменений:
 
-1. Запустить актуальный EXE.
-2. Нажать «Создать и проверить».
-3. Убедиться, что весь DataMatrix и подпись видны без разворачивания окна.
-4. Проверить PNG, PDF и ZPL.
+1. Запустить актуальный EXE. Проверить пустое рабочее пространство.
+2. Вставить и импортировать коды. Проверить поиск, фильтры, выбор строки и обратное чтение.
+3. Открыть «Экспорт», проверить раскладку PDF, сохранение PNG/PDF/ZPL и отмену.
+4. Закрыть и снова открыть окно. Проверить тему, размеры колонок, разделитель и параметры.
 
-## Commit и отправка в GitHub
-
-Добавлять только файлы текущей задачи:
-
-```powershell
-git add <файлы текущей задачи>
-git commit -m "краткое описание изменения"
-git push origin main
-git status --short
-git log -1 --oneline --decorate
-```
-
-GitHub обновляется только после явного `git push`. Автоматической отправки новых версий нет.
+Интерфейс находится в `qt_app.py`, `qt_models.py`, `qt_export.py`, `qt_style.py` и `theme.qss`.
+Связь интерфейса с Rust реализована в `desktop_backend.py`. Реализация Python в `gs1_core.py` и `label_export.py` используется как эталон для регрессионных проверок. Эти же модули содержат общие структуры и CSV-импорт.
 
 ## Не публиковать
 
@@ -120,13 +138,45 @@ GitHub обновляется только после явного `git push`. �
 - снятый с поддержки Win7-комплект;
 - секреты и локальные конфигурации.
 
-## Текущая UI-задача
+## Ядро Rust 6.0
 
-В обычном окне предпросмотр DataMatrix может обрезаться справа. Текущая причина: в `app.py` изображение предпросмотра получает фиксированный предел `430×520`, тогда как правая панель при стартовом размере окна уже.
+Исходники ядра и экспорта находятся в `rust/`, нативный мост проверки ZXing-C++ — в `native/reader/`. Команды сборки и сравнительной проверки приведены в `rust/README.md`. Эталон для сравнения — Windows-сборка 5.2.0 на Python 3.11.
 
-Предпочтительное исправление:
 
-1. Масштабировать изображение по фактическим размерам `preview_label`.
-2. Сохранять пропорции и `Image.Resampling.NEAREST`.
-3. Перерисовывать предпросмотр при событии изменения размера окна.
-4. Проверить стартовое, уменьшенное и развернутое окно.
+Для сборки Windows x64 подготовь обе DLL. Мост Zint собирается по инструкции
+выше. Для моста ZXing-C++ используй исходники v3.2.2 и CMake с компилятором
+C++20. Из корня проекта в PowerShell:
+
+```powershell
+$zxingSource = 'C:\path\to\zxing-cpp-3.2.2'
+cmake -S native/reader -B build/zxing -A x64 "-DZXING_SOURCE=$zxingSource"
+cmake --build build/zxing --config Release --target projectz_zxing
+Copy-Item build/zxing/Release/projectz_zxing.dll native/projectz_zxing.dll
+```
+
+Для интерфейса 6.x скрипт `build_one_exe.bat` собирает DLL Rust через Cargo, упаковывает три библиотеки вместе с GUI,
+запускает самопроверку EXE с генерацией и экспортом, затем копирует EXE
+в заданную папку. Для сборки с заранее подготовленными DLL можно указывать
+`PROJECTZ_RUST_LIBRARY`, `PROJECTZ_ZINT_LIBRARY` и `PROJECTZ_ZXING_LIBRARY`.
+Для запуска из исходников без BAT укажи `PROJECTZ_RUST_LIBRARY` либо положи
+библиотеку ядра в `native/`. Этикетки используют включённый в ядро
+Liberation Sans. Лицензии шрифта и библиотек упакованы в EXE.
+
+## Журнал работы Windows
+
+`diagnose.bat` запускает обычный Windows EXE и пишет журнал всей сессии.
+Переносимый `PROJECTZ Monitor.exe` лежит рядом с BAT. Параметры запуска
+и наблюдения за папкой экспорта описаны в `diagnostics/README.md`.
+Сборка монитора отделена от сборки приложения.
+
+
+## Windows Server 2016
+
+Запуск Windows x64 EXE 7.0.1 проверен на Windows Server 2016. Интерфейс использует программную отрисовку через softbuffer. Журнал запуска находится в `%LOCALAPPDATA%\PROJECTZ GS1 DataMatrix\startup.log`.
+
+Единый `PROJECTZ GS1 DataMatrix 6.0.2.exe` собирается с Qt 6.5.3 из
+`requirements.txt` для настольных Windows x64 и Server 2016. В Qt 6.8.3
+есть прямой импорт `SetThreadDescription`, который блокирует загрузку
+интерфейса на Server 2016. Требования Qt 6.8 к Windows описаны на
+https://doc.qt.io/qt-6.8/windows.html. Предпросмотр использует `QImage`.
+Порядок сборки через `build_one_exe.bat` общий.

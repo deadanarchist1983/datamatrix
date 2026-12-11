@@ -1,0 +1,54 @@
+* { color: @text; }
+QMainWindow, QDialog, QWidget#Workspace { background: @background; }
+QWidget#Top, QWidget#Bottom, QWidget#Sidebar, QWidget#Toolbar { background: @surface; }
+QWidget#Top { border-bottom: 1px solid @line; }
+QWidget#Bottom { border-top: 1px solid @line; }
+QLabel#Title { font-size: 18px; font-weight: 600; }
+QLabel#Heading { font-weight: 600; }
+QLabel#Muted, QLabel#StatLabel { color: @muted; }
+QLabel#StatValue { font-size: 16px; font-weight: 600; }
+QLabel#Success { color: @successText; }
+QLabel#Error { color: @errorText; }
+QLabel#Warning { color: @warningText; }
+QPushButton, QToolButton {
+    background: @surface; border: 1px solid @line; border-radius: 7px;
+    min-height: 30px; padding: 0 10px;
+}
+QPushButton:hover, QToolButton:hover { background: @hover; }
+QPushButton:pressed, QToolButton:pressed, QToolButton:checked { background: @selected; }
+QPushButton:focus, QToolButton:focus, QLineEdit:focus, QPlainTextEdit:focus,
+QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border-color: @accent; }
+QPushButton:disabled, QToolButton:disabled { color: @disabled; background: @background; }
+QPushButton#Primary { background: @accent; color: white; border-color: @accent; font-weight: 600; }
+QPushButton#Primary:hover { background: #1D4ED8; }
+QPushButton#Primary:disabled { background: @background; color: @disabled; border-color: @line; }
+QToolButton[quiet="true"] { border-color: transparent; }
+QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    background: @surface; border: 1px solid @line; border-radius: 7px;
+    selection-background-color: @selected; selection-color: @text;
+    padding: 3px 8px;
+}
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { min-height: 24px; }
+QPlainTextEdit { padding: 7px; }
+QComboBox QAbstractItemView, QMenu {
+    background: @surface; border: 1px solid @line;
+    selection-background-color: @selected; selection-color: @text;
+}
+QMenu::item { padding: 7px 24px; }
+QTableView {
+    background: @surface; alternate-background-color: @alternate;
+    border: 1px solid @line; border-radius: 7px; gridline-color: @line;
+    selection-background-color: @selected; selection-color: @text;
+}
+QTableView::item { padding: 0 8px; border: none; }
+QHeaderView::section {
+    background: @header; color: @muted; font-weight: 600;
+    padding: 8px; border: none; border-bottom: 1px solid @line;
+}
+QSplitter::handle { background: @line; margin: 12px 3px; }
+QSplitter::handle:hover { background: @accent; }
+QScrollArea { border: none; background: @surface; }
+QLabel#CanvasImage { background: transparent; }
+QWidget#Canvas, QScrollArea#Canvas { background: @canvas; border-radius: 7px; }
+QProgressBar { border: none; border-radius: 3px; background: @line; min-height: 6px; max-height: 6px; }
+QProgressBar::chunk { background: @accent; border-radius: 3px; }
