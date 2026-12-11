@@ -395,6 +395,3 @@ pub mod export;
 pub mod label;
 #[cfg(feature = "native-export")]
 mod pdf;
-
-#[cfg(feature = "native-export")]
-mod desktop;

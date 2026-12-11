@@ -133,10 +133,6 @@ impl Layout {
         })
     }
 
-    pub(crate) fn preview(&self) -> (usize, usize, [f64; 2], f64) {
-        (self.columns, self.rows, [self.left, self.top], self.gap)
-    }
-
     pub fn capacity(&self) -> usize {
         self.columns * self.rows
     }
